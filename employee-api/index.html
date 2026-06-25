@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Employee Directory</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+  th { background: #f4f4f4; }
+  a.button, button {
+    display: inline-block;
+    cursor: pointer;
+    padding: 6px 12px;
+    text-decoration: none;
+    color: #fff;
+    background: #444;
+    border: none;
+    border-radius: 4px;
+    margin-right: 6px;
+  }
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #323232;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 6px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<h1>Employee Directory</h1>
+<a class="button" href="employee.html">+ Add Employee</a>
+
+<table>
+  <thead>
+    <tr><th>ID</th><th>Name</th><th>Department</th><th>Position</th><th>Email</th><th>Actions</th></tr>
+  </thead>
+  <tbody id="employee-rows"></tbody>
+</table>
+
+<script>
+const API_URL = "http://127.0.0.1:8000";
+
+const toastEl = document.getElementById("toast");
+let toastTimer;
+function showToast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+}
+
+const rowsEl = document.getElementById("employee-rows");
+
+async function loadEmployees() {
+  const res = await fetch(`${API_URL}/employees`);
+  const employees = await res.json();
+  rowsEl.innerHTML = "";
+  for (const emp of employees) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${emp.id}</td>
+      <td>${emp.name}</td>
+      <td>${emp.department}</td>
+      <td>${emp.position}</td>
+      <td>${emp.email}</td>
+      <td>
+        <a class="button" href="employee.html?id=${emp.id}">View / Edit</a>
+        <button data-action="delete" data-id="${emp.id}">Delete</button>
+      </td>`;
+    rowsEl.appendChild(tr);
+  }
+}
+
+rowsEl.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const id = btn.dataset.id;
+
+  if (btn.dataset.action === "delete") {
+    if (confirm("Delete this employee?")) {
+      showToast("Deleting employee...");
+      await fetch(`${API_URL}/employees/${id}`, { method: "DELETE" });
+      showToast("Employee deleted");
+      loadEmployees();
+    }
+  }
+});
+
+loadEmployees();
+</script>
+
+</body>
+</html>
